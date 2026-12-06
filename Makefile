@@ -84,9 +84,10 @@ test: build
 # Allow allocation failure and disable leak detection. Rebuild each run and remove products afterwards.
 # Like test, fail on a server crash or sanitizer report that no test observed, such as one at shutdown.
 # From macOS use make test-linux ARGS=--asan.
+# Clang ASan includes UBSan. Loading both runtimes can hang diagnostic reporting.
 ifneq ($(findstring clang,$(shell $(CC) --version 2>&1)),)
     SAN_ARCH     = $(shell $(CC) -dumpmachine | cut -d- -f1)
-    SAN_RUNTIMES = $(shell $(CC) -print-file-name=libclang_rt.asan-$(SAN_ARCH).so):$(shell $(CC) -print-file-name=libclang_rt.ubsan_standalone-$(SAN_ARCH).so)
+    SAN_RUNTIMES = $(shell $(CC) -print-file-name=libclang_rt.asan-$(SAN_ARCH).so)
 else
     SAN_RUNTIMES = $(shell $(CC) -print-file-name=libasan.so):$(shell $(CC) -print-file-name=libubsan.so)
 endif

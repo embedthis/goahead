@@ -25,29 +25,23 @@ if [ ! -d /src ] || [ ! -d /work ] ; then
 fi
 
 #
-#   .testme must be excluded, not merely refreshed. TestMe caches each compiled .tst.c beside its
-#   source and reuses it when it is newer than the source, so a host run leaves Mach-O binaries that
-#   this container would happily decide were up to date and then fail to exec. GoAhead has C tests
-#   under test/regress/, so this is not hypothetical.
-#
-#   node_modules is excluded for the same reason one layer up: a macOS install tree is not usable
-#   here. The container installs its own into the volume, below.
+#   Exclude host-built test binaries and dependencies so the container uses its own Linux copies.
 #
 #   .local.mk is not in the repository and is not part of anyone else's build. It is included by the
 #   top-level Makefile when present and may call host-only tools. Staging it would also mean this
 #   container builds something neither CI nor a customer does.
 #
-#   --delete-excluded, not just --delete: an excluded file is protected from deletion by default, so
-#   anything staged by an earlier version of this script would live in the volume forever. The three
-#   things the container owns and the host must never supply -- the Linux build, TestMe's compile
-#   cache and the installed test dependencies -- are protected explicitly instead.
+#   .git is staged: bin/buildLib.sh stages the test tree with "git ls-files", so the packaging tests
+#   need a checkout here as they have one in CI. The copy keeps the host owner, so git is told
+#   the volume is safe to read as root.
+#
+#   Use --delete-excluded to clear stale files while preserving explicitly protected caches and build outputs.
 #
 echo "       [Run] stage /src into /work"
 rsync -a --delete --delete-excluded \
     --filter 'protect /build/' \
     --filter 'protect /node_modules/' \
     --filter 'protect .testme/' \
-    --exclude '.git' \
     --exclude '.local.mk' \
     --exclude '.testme' \
     --exclude '.testme-pidfile' \
@@ -57,6 +51,7 @@ rsync -a --delete --delete-excluded \
     /src/ /work/ || exit 255
 
 cd /work || exit 255
+git config --global --add safe.directory /work
 
 # Install dependencies beside the sources. The volume retains node_modules, but the container loses ~/.bun/bin,
 # so run TestMe's installer again when dependencies are already current.

@@ -1,10 +1,7 @@
 #
 #   Dockerfile.linux -- Linux test image for "make test-linux".
 #
-#   Built and run by bin/test-linux.sh with Apple's "container" tool. Ubuntu 24.04 is what CI's
-#   ubuntu-latest runner is, and the package list below is the same one .github/workflows/ci.yml
-#   installs, so a failure here is a failure CI would also see -- with the single exception of
-#   architecture: Apple's container runs arm64 Linux only, and the CI runner is x86_64.
+#   bin/test-linux.sh uses Apple's container tool. The image mirrors CI's toolchain on arm64.
 #
 #   Nothing from the repository is copied in. The working tree is mounted at run time, so the image
 #   only has to carry the toolchain and stays valid across source changes.
@@ -13,7 +10,7 @@
 #   release is a reviewed change to this file, not something the next build picks up silently.
 #   test/regress/ci-pinning.tst.ts fails on an unpinned reference.
 #
-FROM ubuntu:24.04@sha256:68ee22004a9109b44973313b02ff7b1de250f1de0f5ecb628d73f579aaff33ac
+FROM ubuntu:26.04@sha256:a8417def3fc37c2d8cf513fe69ef871d415a45a27847779fae461c5047710edd
 
 ENV DEBIAN_FRONTEND=noninteractive
 
@@ -29,7 +26,7 @@ ENV DEBIAN_FRONTEND=noninteractive
 #
 RUN apt-get update && apt-get install -y --no-install-recommends \
         gcc build-essential libc6-dev openssl libssl-dev \
-        ca-certificates curl unzip rsync git procps clang libclang-rt-18-dev \
+        ca-certificates curl unzip rsync git procps clang libclang-rt-21-dev \
     && rm -rf /var/lib/apt/lists/*
 
 #
