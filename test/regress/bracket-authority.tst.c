@@ -1,10 +1,6 @@
 /*
-    bracket-authority.tst - An absolute-form authority is one host and one port, and the path starts where it ends
-
-    parseFirstLine cuts the authority of an absolute-form target at the first "/", "?" or "#" and validates it;
-    websUrlParse then parses the same target to find the path. The two must agree on where the authority ends. An
-    IP-literal bracket that is not closed before that cut, or a port that is not decimal digits, is not an
-    authority and the request is refused, so the host and the path the server reads are the ones a peer reads.
+    Host validation and target parsing must agree on the authority boundary.
+    Reject unclosed IP literals and nondecimal ports.
  */
 
 #if defined(__GNUC__)
@@ -25,9 +21,6 @@
 #pragma GCC diagnostic pop
 #endif
 
-/*
-    Parse a request line through the real parser and return the request
- */
 static Webs *request(cchar *target)
 {
     Webs *wp;
@@ -76,8 +69,7 @@ static void refused(cchar *target, cchar *why)
 int main(int argc, char **argv)
 {
     /*
-        A bracket that does not close before the first "/" is not an IP-literal. At f983cd89 validHost admitted it
-        and websUrlParse read the host up to a "]" past the "/", so the path was taken from inside the authority.
+        Reject IP-literal brackets that close after the authority boundary.
      */
     refused("http://[a/x]/admin/zsecret.txt", "an unclosed bracket");
     refused("http://[HTTP://a]", "a scheme inside brackets");

@@ -71,7 +71,7 @@ try {
         tskip('Authentication is not in this build')
     }
 
-    /* Without a forwarded scheme the request is not proxied: the server still names itself as before */
+    /* Without a forwarded scheme, redirects use the accepting interface. */
     response = await request('/dir', { headers: { 'Host': 'dev.example' } })
     ttrue(response.status == 302, `a direct directory request must redirect, got ${response.status}`)
     location = response.headers.get('location') || ''

@@ -1,9 +1,5 @@
 /*
-    audit-field-forgery.tst.c - A client-chosen user name cannot forge the fields that follow it in an audit line
-
-    The level-0 authentication line quotes the user name; the access log writes it as an unquoted, space-delimited
-    field. A name carrying a quote or a space must be escaped so that a parser reading the line sees the server's
-    client address, route and request, not ones the client wrote into its name.
+    Escape client-chosen user names so they cannot forge quoted authentication or space-delimited access-log fields.
  */
 
 #define ME_GOAHEAD_ACCESS_LOG 1

@@ -1,11 +1,7 @@
 /*
     form.tst - Session variable lifecycle via the sessionTest action.
 
-    Order matters here: the read comes first and must NOT establish a session. Reading or removing a
-    session variable does not create one - a write is what establishes the session. This
-    test previously asserted that the opening cookie-less GET was answered with a Set-Cookie, which
-    was the defect itself: any unauthenticated request could mint server state. Do not restore that
-    assertion.
+    Read before writing to verify that only the write creates a session.
  */
 
 import { Http } from '@embedthis/ejscript'

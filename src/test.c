@@ -116,7 +116,7 @@ MAIN(goahead, int argc, char **argv, char **envp)
     duration = 0;
 
     /*
-        Allow 16 MB POST and upload bodies for stress tests.
+        Stress tests need larger request bodies.
      */
     websSetPostLimit(16 * 1024 * 1024);
     websSetUploadLimit(16 * 1024 * 1024);
@@ -651,9 +651,6 @@ static void sessionTest(Webs *wp)
     if (scaselessmatch(wp->method, "POST")) {
         number = websGetVar(wp, "number", 0);
         websSetSessionVar(wp, "number", number);
-        /*
-            Set a request-supplied post-login redirect for validation tests.
-         */
         if ((referrer = websGetVar(wp, "referrer", 0)) != 0) {
             websSetSessionVar(wp, "referrer", referrer);
         }
@@ -697,9 +694,6 @@ static void doubleTest(Webs *wp)
 }
 
 
-/*
-    Expose session count for accounting tests.
- */
 static void sessionsTest(Webs *wp)
 {
     char body[64];

@@ -82,10 +82,8 @@ static void testDeepWorkingDirectory(void)
     wfree(path);
 
     /*
-        The audit compares the documents directory with the staging directories by their absolute spellings.
-        With the documents directory "." the compiled-in upload directory (ME_GOAHEAD_UPLOAD_DIR, "tmp") and the
-        PUT directory (ME_GOAHEAD_PUT_DIR, ".") lie inside it, and the audit must report that from any working
-        directory.
+        With documents=".", the default upload and PUT staging directories lie inside the document root.
+        The audit must detect this from any working directory.
      */
     saved = websGetDocuments() ? sclone(websGetDocuments()) : 0;
     websSetDocuments(".");

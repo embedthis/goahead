@@ -80,6 +80,13 @@ if (!cc) {
     function defined(name: string): boolean {
         return new RegExp('(#\\s*define\\s+' + name + '\\b|[-/]D' + name + '\\b|\\b' + name + '\\s*=)').test(definitions)
     }
+    function undefinedMacro(message: string): string | undefined {
+        return message.match(/['"\u2018\u2019](\w+)['"\u2018\u2019]/)?.[1]
+    }
+    for (let message of ["'VXWORKS' is not defined", '"VXWORKS" is not defined',
+        '\u2018VXWORKS\u2019 is not defined']) {
+        ttrue(undefinedMacro(message) == 'VXWORKS', 'recognize compiler macro quotes: ' + message)
+    }
     let kept: string[] = []
     for (let name of SOURCES) {
         let output = compile(flags, join(ROOT, 'src', name))
@@ -88,8 +95,7 @@ if (!cc) {
             if (!match || !['undef', 'implicit-fallthrough', 'format', 'format-signedness'].includes(match[4])) {
                 continue
             }
-            //  clang quotes the macro name with ' and gcc with "
-            let macro = match[4] == 'undef' ? (match[3].match(/['"](\w+)['"]/) || [])[1] : null
+            let macro = match[4] == 'undef' ? undefinedMacro(match[3]) : null
             //  A name beginning with an underscore is the compiler's (_WIN32), defined by it and not by the tree
             if (macro && (macro.startsWith('_') || defined(macro))) {
                 continue
@@ -115,7 +121,7 @@ if (!cc) {
      */
     tinfo('--- Suite C: every #if operand in src/ is a macro the tree defines ---')
     const OPTIONAL = ['DOXYGEN', 'ME_CUSTOMIZE', 'ME_COM_MATRIXSSL', 'ME_COM_NANOSSL', 'HAVE_NTOA_R',
-        'OPENSSL_VERSION_NUMBER', 'MBEDTLS_VERSION_NUMBER', 'SSL_OP_SINGLE_ECDH_USE']
+        'OPENSSL_VERSION_NUMBER', 'MBEDTLS_VERSION_NUMBER']
     let stale: string[] = []
     let scanned = [...SOURCES.map(name => join(ROOT, 'src', name)), join(ROOT, 'src', 'goahead.h'),
         join(ROOT, 'src', 'js.h'), join(ROOT, 'src', 'utils', 'gopass.c'), join(ROOT, 'src', 'utils', 'webcomp.c')]

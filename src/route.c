@@ -1184,9 +1184,7 @@ static void warnWritableRoutes(void)
 
 
 /*
-    Does an earlier route send every plain HTTP request for this route's prefix to HTTPS? That is the shipped
-    pattern for serving authentication over TLS only: a protocol=http redirect route, with no other selector,
-    whose default target is https.
+    Find an earlier protocol=http route that redirects this entire prefix to HTTPS without other selectors.
  */
 static int redirectedToHttps(WebsRoute *route, int index)
 {
@@ -1208,10 +1206,8 @@ static int redirectedToHttps(WebsRoute *route, int index)
 
 
 /*
-    Warn once, at the first plain HTTP listener, about each authenticated route that listener can carry: its
-    credentials and session cookies then cross the network unencrypted, whatever TLS the build has. A route
-    restricted to protocol=https, a route behind an earlier http-to-https redirect, a build with
-    ME_GOAHEAD_SECURE_ONLY and a server behind a trusted TLS-terminating proxy are not reported.
+    Warn once for authenticated routes reachable through plain HTTP. Exclude HTTPS-only routes,
+    prior HTTP-to-HTTPS redirects, secure-only builds and trusted TLS-terminating proxies.
  */
 PUBLIC void websCheckCleartextAuth(cchar *endpoint, bool proxied)
 {
@@ -1534,11 +1530,8 @@ PUBLIC int websCheckConfigFiles(void)
 
 
 /*
-    Audit the directories used to stage request data - CGI stdin and stdout, upload and PUT staging -
-    against the served directories. A temporary file inside a served directory is fetchable over HTTP,
-    so one client's in-flight request body or CGI response is readable by another. Returns the number of
-    problems found; websOpen refuses to start the server when this is non-zero, because the exposure is
-    unauthenticated and there is no request-time check that could contain it.
+    Check whether temporary request files could be served over HTTP. Return the number of unsafe directories
+    so startup can refuse the configuration.
  */
 PUBLIC int websCheckTempDirs(void)
 {

@@ -1,10 +1,5 @@
 /*
     logout.tst - Logout must not allocate a session.
-
-    websLogoutUser removes the username session variable before destroying the session. Removing a
-    variable used to create a session, so an unauthenticated logout created a session purely to
-    delete it - emitting a Set-Cookie on the way out and giving an anonymous client a live,
-    server-issued session id for the cost of one request.
  */
 
 import { Http, Uri } from '@embedthis/ejscript'

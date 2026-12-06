@@ -203,7 +203,7 @@ static int writeAuthFile(char *path)
     assert(path && *path);
 
     /*
-        Stage the new file beside the old one so the final rename stays on one filesystem and replaces it atomically.
+        Stage the file in the destination directory so the rename is atomic.
      */
     dir = sclone(path);
     if ((sep = strrchr(dir, '/')) != 0 || (sep = strrchr(dir, '\\')) != 0) {

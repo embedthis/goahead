@@ -1,10 +1,6 @@
 /*
-    auth-cleartext-warning.tst.c - A plain HTTP listener warns for each authenticated route it can carry
-
-    Credentials and session cookies cross the network unencrypted when an authenticated route is reachable over
-    plain HTTP, whatever TLS the build has, so the check runs at the first plain HTTP listener rather than at
-    route load. A route restricted to protocol=https, a route behind an earlier http-to-https redirect, and a
-    server behind a trusted TLS-terminating proxy are not reported.
+    Warn once for each authenticated route reachable through a plain HTTP listener.
+    Exclude HTTPS-only routes, earlier HTTP-to-HTTPS redirects and trusted TLS-terminating proxies.
  */
 
 #if defined(__GNUC__)

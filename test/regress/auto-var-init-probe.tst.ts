@@ -1,10 +1,6 @@
 /*
-    auto-var-init-probe.tst.ts - The Makefile probes the compiler for automatic variable zero-initialisation
-
-    An automatic variable read before it is assigned holds whatever the stack held. The Makefile must probe for
-    -ftrivial-auto-var-init=zero as it does for the other hardening flags and pass it to every configuration, the
-    deployment guide must list it, and a probe compiled with the flags the Makefile selects must read such a
-    variable as zero.
+    Probe compiler support for -ftrivial-auto-var-init=zero, pass it to every configuration,
+    and verify supported builds initialise automatic variables to zero.
  */
 import { tinfo, tskip, ttrue } from '@embedthis/testme'
 import { existsSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs'

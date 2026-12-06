@@ -1,12 +1,6 @@
 /*
-    upload-repeat-linear.tst - Repeated multipart field names are joined in linear time
-
-    A multipart text field was stored as each part ended, and a repeated name re-formatted the whole
-    accumulated value for every repeat, so one request of a large field followed by hundreds of empty parts
-    of the same name copied the value hundreds of times and held the single-threaded server for seconds.
-    Text fields are now held until the body completes and stored once per name with a single sized join.
-    Starts a private goahead-test, which raises the POST
-    limit to 16 MB; the shipped 16 KB default makes the cost negligible, so the test needs the raised limit.
+    Join repeated multipart fields once per name in linear time. A private server raises the POST limit
+    to 16 MB so the timing check can detect repeated copying.
  */
 import { thas, tskip, ttrue } from '@embedthis/testme'
 import { mkdirSync, rmSync, writeFileSync } from 'node:fs'

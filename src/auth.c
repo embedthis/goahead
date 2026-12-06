@@ -118,8 +118,8 @@ static void setUsername(Webs *wp, cchar *username)
 
 #if ME_GOAHEAD_LOGGING
 /*
-    Escape the quotes and backslashes of a quoted log field as hex. Control bytes are left for the log, which escapes
-    them, and the backslashes of every escape here, once. Caller frees.
+    Hex-escape quotes and backslashes in a quoted log field. The log then escapes controls and these
+    backslashes once. Caller frees.
  */
 static char *escapeQuoted(cchar *str)
 {
@@ -144,9 +144,7 @@ static char *escapeQuoted(cchar *str)
 
 
 /*
-    Log one authentication outcome. The user name is request data: it is truncated here, its quotes and backslashes
-    are escaped so it cannot close the quoted field and supply the fields that follow, and the log escapes control
-    bytes.
+    Truncate and escape user names to prevent forged audit fields; the log handles control bytes.
  */
 static void logAuth(Webs *wp, int level, cchar *scheme, cchar *outcome, cchar *reason)
 {
@@ -1724,8 +1722,7 @@ static char *createDigestNonce(Webs *wp)
 
 
 /*
-    Saturate on overflow, as hextoi does, so an over-long counter cannot wrap. The saturated value re-encodes
-    differently from the client's field and the nonce is refused as a mismatch.
+    Saturate overlong counters to prevent wraparound. Re-encoding then fails the nonce equality check.
  */
 static uint64 parseHex64(cchar *str)
 {

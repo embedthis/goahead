@@ -31,9 +31,6 @@ static bool running(pid_t pid)
     char path[64], state;
     int  n;
 
-    if (kill(pid, 0) < 0) {
-        return 0;
-    }
     fmt(path, sizeof(path), "/proc/%d/stat", (int) pid);
     if ((fp = fopen(path, "r")) != 0) {
         n = fscanf(fp, "%*d %*s %c", &state);
@@ -42,7 +39,8 @@ static bool running(pid_t pid)
             return 0;
         }
     }
-    return 1;
+    /* The process may disappear while /proc is opened or read. Probe after reading it. */
+    return kill(pid, 0) == 0 || errno != ESRCH;
 }
 
 
@@ -68,6 +66,7 @@ static void killGroup(void)
     char  *in, *out, *pidFile, *script, *argv[4], *envp[2];
     pid_t helper;
     int   i;
+    bool  alive;
 
     tinfo("\n--- A CGI that starts a helper and is aborted ---\n");
 
@@ -106,10 +105,11 @@ static void killGroup(void)
         killCgi(&cgi);
     }
     if (helper > 0) {
-        for (i = 0; i < 40 && running(helper); i++) {
+        for (i = 0; (alive = running(helper)) && i < 40; i++) {
             usleep(50 * 1000);
         }
-        tfalse(running(helper), "the helper does not outlive the aborted CGI");
+        /* Keep the observed exit: a later probe can see a reused pid. */
+        tfalse(alive, "the helper does not outlive the aborted CGI");
         kill(helper, SIGKILL);
     }
     unlink(in);

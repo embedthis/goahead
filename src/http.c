@@ -844,8 +844,7 @@ static void writeJstHeaders(Webs *wp)
 
 
 /*
-    Remove staged uploads and an uncommitted PUT body before the response can reach the peer, including synchronous
-    error flushes. A committed PUT has already cleared putname, so this is a no-op after success.
+    Remove staged uploads and uncommitted PUT bodies before any response flush. Successful PUTs clear putname.
  */
 static void releaseStaged(Webs *wp)
 {
@@ -1690,10 +1689,8 @@ static ssize schemeLength(cchar *url)
 
 
 /*
-    An authority is one host and an optional port (RFC 3986 3.2.2, 3.2.3): an IP-literal of hex digits, ":" and "."
-    closed by "]", or a registered name of letters, digits, "-", "." and "_", then an optional ":" and decimal
-    digits. The same grammar admits the Host header and the absolute-form authority, and websUrlParse ends an
-    IP-literal at its "]" only before any "/", so the authority this accepts is the one the path is read after.
+    Validate Host and absolute-form authorities with the same grammar (RFC 3986 3.2.2, 3.2.3).
+    Close IP-literal brackets before the path so validation and websUrlParse agree on its start.
  */
 static bool validHost(cchar *host)
 {
@@ -1763,9 +1760,8 @@ PUBLIC bool websSameOrigin(Webs *wp)
 
 
 /*
-    Reduce a proxy address to the spelling socketAddress reports for a peer, so a listed proxy matches however it was
-    written, and refuse anything that is not a literal address: a host name or CIDR range would otherwise trust
-    nothing in silence. An IPv4-mapped IPv6 address names its IPv4 peer, which is how websIsTrustedProxy compares it.
+    Normalize literal proxy addresses to peer spelling, mapping IPv4-mapped IPv6 to IPv4.
+    Reject host names and CIDR ranges instead of silently trusting no proxy.
  */
 static bool canonicalProxyAddress(cchar *address, char *canonical, ssize size)
 {
@@ -2991,9 +2987,8 @@ PUBLIC void websRedirect(Webs *wp, cchar *uri)
         host = sclone(websHostUrl);
     } else if ((wp->flags & WEBS_PROXIED) && wp->host && websGetVar(wp, "HTTP_HOST", 0)) {
         /*
-            The accepting interface is only the proxy's view of this server. Name the Host the client sent, which a
-            trusted proxy preserves and validHost admitted. HTTP_HOST is set only from a Host header or an
-            absolute-form target, never from the "localhost" default of a request without one.
+            For trusted proxies, use the validated client Host. HTTP_HOST excludes the fallback host of
+            requests without a Host header or absolute-form authority.
          */
         host = sclone(wp->host);
     } else if (strchr(wp->ifaddr, ':')) {
@@ -4056,8 +4051,8 @@ PUBLIC void websDecodeUrl(char *decoded, char *input, ssize len)
 
 #if ME_GOAHEAD_ACCESS_LOG && !ME_ROM
 /*
-    Escape log controls, quotes and backslashes as hex to prevent forged entries. The user field is not quoted, so
-    its spaces are escaped too. Caller frees.
+    Hex-escape controls, quotes, backslashes and user-field spaces to prevent forged access-log fields.
+    Caller frees.
  */
 static char *logField(cchar *field, cchar *escape)
 {
@@ -5103,8 +5098,7 @@ PUBLIC char *websOriginForm(cchar *url)
     }
     if ((schemeLen = schemeLength(url)) > 0) {
         /*
-            The authority ends at the first "/", "?" or "#". An empty path is "/" (RFC 3986 6.2.3), so a query that
-            follows the authority directly stays with that "/" rather than being searched for a "/" of its own.
+            An empty absolute-form path is "/" (RFC 3986 6.2.3); preserve a following query without searching it for a path.
          */
         cp = &url[schemeLen] + strcspn(&url[schemeLen], "/?#");
         return *cp == '/' ? sclone(cp) : sfmt("/%s", cp);
@@ -5832,13 +5826,8 @@ PUBLIC void websDestroySession(Webs *wp)
 
 
 /*
-    SECURITY: Rotate the session id at a privilege transition. Destroys the session bound to this
-    request server-side and issues a new session with a freshly minted, server-generated id and a
-    Set-Cookie. Session data is deliberately not carried across: everything held in the old session
-    was written while the request was unauthenticated, possibly by whoever planted the id. Callers
-    must use this, not websGetSession(wp, 1), when authenticating a user: websGetSession adopts a
-    live client-presented id, which writes the authenticated identity into a session of the client's
-    choosing.
+    Use this at login to prevent session fixation. It destroys the pre-login session and issues a fresh ID
+    without carrying over its data.
  */
 PUBLIC WebsSession *websRotateSession(Webs *wp)
 {

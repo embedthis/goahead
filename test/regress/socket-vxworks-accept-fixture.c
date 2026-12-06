@@ -1,14 +1,6 @@
 /*
-    socket-vxworks-accept-fixture.c - Drive the VxWorks build of the socket layer on the host with no descriptor free.
-
-    Compiled with the VxWorks platform defines against test/regress/vxworks and vxworks-host-stubs.h, so the arms
-    that VxWorks compiles are the ones that run. A connection is queued on the listener, every descriptor is then
-    used up, and the event loop is turned for 300 ms. A listener that cannot accept must not keep the loop awake,
-    and the queued connection must be dropped rather than left waiting.
-
-    Linux, 4.4BSD-derived and IPNET kernels fail accept() before dequeuing the connection when no descriptor is free,
-    so the listener stays readable. XNU dequeues first and drops the connection when it cannot allocate the
-    descriptor, which hides the problem on a macOS host, so accept() is wrapped to apply the common order here.
+    Run the VxWorks socket layer with a queued connection and no free descriptors; it must drop the connection
+    without spinning. Wrap accept to fail before dequeuing, as VxWorks and Linux do; XNU dequeues first.
  */
 #include <sys/socket.h>
 #include <fcntl.h>
@@ -147,9 +139,7 @@ int main(int argc, char **argv)
     }
 
     /*
-        Turn the loop with the listener readable and no descriptor free. Each socketSelect waits up to 50 ms, so a
-        loop that only wakes for real events turns about six times; a loop that wakes for the listener on every
-        turn goes round thousands of times.
+        Over 300 ms, 50 ms selects should yield about six turns; a readable exhausted listener must not spin.
      */
     exhaustDescriptors();
     if (heldCount == 0 || heldCount >= EXHAUST_MAX) {

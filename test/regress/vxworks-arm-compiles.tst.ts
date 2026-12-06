@@ -1,11 +1,6 @@
 /*
-    vxworks-arm-compiles.tst - Every library source compiles in the VxWorks configuration.
-
-    No CI leg builds VxWorks, so a conditional arm can rot unnoticed. Compile each library source with the
-    VxWorks platform defines against the host stand-in
-    headers used by the CGI backend fixture, with implicit declarations and conflicting types as errors.
-
-    crypt.c is excluded: websGetRandomBytes stops the build with #error until the porter supplies a CSPRNG.
+    Compile library sources with VxWorks defines and host stubs, treating implicit declarations and
+    conflicting types as errors. Exclude crypt.c, which requires a platform CSPRNG.
  */
 
 import { Cmd, Config } from '@embedthis/ejscript'

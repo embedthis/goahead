@@ -14,9 +14,7 @@
             -e                  Output the environment
             -E text             Write "text" and a newline to stderr before the response
             -h lines            Output header "lines" long
-            -H header           Output "header" verbatim as a response header line. The value is
-                                percent-descaped first, so %0d%0a delivers a raw CRLF into the
-                                header block (used by the response-splitting regression tests)
+            -H header           Percent-decode the argument and write it verbatim as a response header line.
             -l location         Output "location" header
             -L length           Output "length" verbatim as the Content-length header value. Not
                                 derived from the body, so it may be honest, wrong or unparsable

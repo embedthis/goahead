@@ -1,10 +1,6 @@
 /*
-    originform-empty-path.tst - An absolute-form target with an empty path is read as "/" by every consumer
-
-    "http://host?query" is a legal absolute-form target whose path is empty. websUrlParse routes it as the path "/"
-    with the query, so routing, authentication and the file open read "/". The consumers that reconstruct the
-    origin form from the stored target (REQUEST_URI, the https upgrade redirect and the Digest uri binding) must read
-    the same request: "/?query", never a path taken from inside the query and never a form that drops the query.
+    Every consumer must interpret an empty absolute-form path as "/", preserving its query.
+    Check REQUEST_URI, HTTPS redirects and Digest URI binding.
  */
 
 #if defined(__GNUC__)
@@ -25,9 +21,6 @@
 #pragma GCC diagnostic pop
 #endif
 
-/*
-    Parse a request line through the real parser and return the request
- */
 static Webs *request(cchar *target)
 {
     Webs *wp;

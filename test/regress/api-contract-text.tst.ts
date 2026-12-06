@@ -1,9 +1,5 @@
 /*
-    api-contract-text.tst - The goahead.h contract of each security-relevant API describes what the code does
-
-    WEBS_COOKIE_HTTP emits HttpOnly, websSetDebug defeats every timeout, websValidateUriPath returns NULL on a
-    refusal, websLookupUpload looks up a part, websAddUser and websSetUserPassword store a hash record, and
-    websWriteBlock blocks the server past the response buffer.
+    Security-relevant API documentation must describe the implemented flags, limits and return values.
  */
 import { ttrue } from '@embedthis/testme'
 import { readFileSync } from 'node:fs'
@@ -12,9 +8,6 @@ import { join } from 'node:path'
 const ROOT = join(import.meta.dir, '..', '..')
 const header = readFileSync(join(ROOT, 'src', 'goahead.h'), 'utf8')
 
-/*
-    The doc comment that precedes a PUBLIC declaration
- */
 function contract(name: string): string {
     let decl = header.search(new RegExp(`^PUBLIC [^\\n]*\\b${name}\\(`, 'm'))
     ttrue(decl >= 0, `goahead.h declares ${name}`)

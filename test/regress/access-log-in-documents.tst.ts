@@ -1,10 +1,5 @@
 /*
-    access-log-in-documents.tst - An ME_GOAHEAD_ACCESS_LOG build refuses to serve its own access log
-
-    The access log is written as access.log in the working directory, so a server started with the documents
-    directory as its working directory writes every client's request line into a served file. The served-directory
-    audit holds the route table, the credential file, the TLS key and the error log to this rule; the access log is
-    the same class.
+    Refuse startup when the access log lies inside a served directory.
  */
 import { tskip, ttrue } from '@embedthis/testme'
 import { ChildProcess } from 'node:child_process'

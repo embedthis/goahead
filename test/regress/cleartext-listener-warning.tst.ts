@@ -1,11 +1,6 @@
 /*
-    cleartext-listener-warning.tst - A plain HTTP listener that can carry an authenticated route is warned about
-
-    Basic and Digest credentials, form passwords and session cookies cross the network unencrypted when an
-    authenticated route is reachable over plain HTTP. A build without TLS already warned about every authenticated
-    route; a build with TLS that opened only a plain listener served the same routes in silence, although the
-    deployment guide asks for authentication over HTTPS only. The warning now follows the listener, not the
-    build. Starts private servers on a scratch home and reads their startup output.
+    Warn for authenticated routes reachable through plain HTTP, regardless of TLS build support.
+    Inspect private servers' startup output.
  */
 import { tcontains, thas, tskip, ttrue } from '@embedthis/testme'
 import { chmodSync, mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs'

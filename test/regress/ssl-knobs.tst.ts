@@ -8,6 +8,7 @@ import { fileURLToPath } from 'node:url'
 
 const SRC = fileURLToPath(new URL('../../src/', import.meta.url))
 const ONE_BACKEND: Record<string, string> = {
+    ME_GOAHEAD_SSL_GROUPS: 'openssl.c',         // MbedTLS uses a fixed list
     ME_GOAHEAD_SSL_HANDSHAKES: 'openssl.c',     // MbedTLS never renegotiates
     ME_GOAHEAD_SSL_LOG_LEVEL: 'mbedtls.c',      // OpenSSL has no debug trace
 }

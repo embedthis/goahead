@@ -1,14 +1,5 @@
 /*
-    bad-path.tst - A request line whose target is neither an origin-form path nor an absolute URI
-
-    "OPTIONS sip:nm SIP/2.0" is the SIP OPTIONS probe that scanners spray at anything listening. It
-    is a valid request line shape for SIP and an invalid one for HTTP: the target is a bare URI with
-    no authority and no leading '/', and the version token is not HTTP/x.y.
-
-    The test previously sent this and read to end of stream without asserting anything at all, so it
-    could only fail if the read threw. A server that answered 200, that served a file, or that
-    desynchronised the connection would all have passed it. Assert the actual contract: the request
-    is rejected, it is rejected as a client error, and the server is still healthy afterwards.
+    A SIP request on the HTTP port must receive a client error, and the server must continue accepting HTTP requests.
  */
 
 import { Http, Socket, ByteArray, Uri } from '@embedthis/ejscript'

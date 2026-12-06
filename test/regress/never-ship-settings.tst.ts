@@ -1,8 +1,5 @@
 /*
-    never-ship-settings.tst - The deployment guide names the build settings that must never be on in a shipped build
-
-    ME_GOAHEAD_AUTO_LOGIN serves every authenticated route without credentials and ME_GOAHEAD_LEGACY marks
-    connections from the device's own address as local; neither was in the guide's never-ship list.
+    The deployment guide must identify auto-login and legacy mode as settings that must never ship.
  */
 import { tcontains, ttrue } from '@embedthis/testme'
 import { readFileSync } from 'node:fs'

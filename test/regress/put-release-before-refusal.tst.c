@@ -1,9 +1,6 @@
 /*
-    A staged PUT body must be removed before a refusal reaches the socket.
-    Interpose socket writes to count staging files as a PUT the file handler refuses receives 404. The file handler is
-    compiled into the test beside http.c so that its websError and the flush run through the interposed write.
-    Sibling of the multipart ordering rule: the staged upload files of a refused multipart request are released
-    before the refusal is written; the staged PUT body is not.
+    Remove staged PUT bodies before sending a refusal. Interpose socket writes to count staging files
+    as the file handler refuses a template target with 404.
  */
 
 #define ME_GOAHEAD_PUT_DIR "put-release-before-refusal.dir"

@@ -1,9 +1,5 @@
 /*
-    log-growth-guidance.tst - The deployment guide says what an unauthenticated client can write to the level-0 log,
-    and how the access log is enabled and where it is written
-
-    A client needs no account to send an Authorization header, and each refusal is one level-0 line, so the guide
-    must not say such requests cannot grow a level-0 log. Starts a private server to measure it, then checks the text.
+    Measure unauthenticated level-0 log growth and check deployment guidance for error and access logs.
  */
 import { tcontains, tget, thas, tinfo, ttrue } from '@embedthis/testme'
 import { mkdtempSync, readFileSync, rmSync, statSync } from 'node:fs'

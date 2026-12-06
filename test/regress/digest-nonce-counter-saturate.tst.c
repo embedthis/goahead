@@ -1,7 +1,5 @@
 /*
-    The Digest nonce counter parser must saturate on an over-long hex field, as hextoi does, so an
-    unauthenticated client cannot make it wrap. The wrap is defined C, but the asan build runs with
-    -fsanitize=integer and no recovery, so a request carrying a 17-digit counter aborts that server.
+    Overlong Digest nonce counters must saturate without wrapping or triggering integer sanitizers.
  */
 
 #if defined(__GNUC__)

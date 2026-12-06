@@ -1,11 +1,6 @@
 /*
-    socket-vxworks-accept.tst - The VxWorks build of the socket layer does not spin on a listener it cannot accept from.
-
-    VxWorks has no process descriptor limit to read and no /dev/null, so the POSIX-only spare descriptor that refuses
-    a connection when none is free is compiled out, while the connection cap keeps its compile-time default of
-    FD_SETSIZE minus 32, far above the kernel's descriptor table. Compile the socket layer with the VxWorks platform
-    defines against the host stand-in headers and drive it with a queued connection and no descriptor free: the
-    event loop must not wake on every turn, and the queued connection must be dropped.
+    Compile the VxWorks socket layer against host stubs and verify descriptor exhaustion does not
+    spin the event loop or leave queued connections waiting.
  */
 
 import { Cmd, Config } from '@embedthis/ejscript'

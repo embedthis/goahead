@@ -1,11 +1,5 @@
 /*
-    test-pki-san.tst.ts - The test server certificates name the endpoints the suite connects to
-
-    The test server listens on https://127.0.0.1 and https://[::1]. A client that verifies the server certificate
-    matches an IP endpoint against the certificate's iPAddress subjectAltName entries only; a CN never matches an
-    IP address, and current clients ignore the CN for DNS names too. Without subjectAltName the suite can reach
-    the server only with verification off, and never exercises the certificate a verifying client would accept.
-    This holds for the certificates copied from the certs pak and for the ones test/utils/pki.sh generates.
+    Test certificates, copied or generated, must include subjectAltName entries for the suite's IPv4 and IPv6 endpoints.
  */
 
 import { ttrue } from '@embedthis/testme'

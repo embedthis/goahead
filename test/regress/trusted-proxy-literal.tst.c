@@ -1,9 +1,5 @@
 /*
-    trusted-proxy-literal.tst.c - A trusted proxy address that is not a literal IP address is reported and ignored, and
-    an IPv6 address matches the peer in any spelling
-
-    websSetTrustedProxies stored each token as text and websIsTrustedProxy compared the peer address as text, so a
-    CIDR range or host name trusted nothing in silence and "2001:0DB8::1" never matched the peer "2001:db8::1".
+    Report and ignore nonliteral proxy addresses; equivalent IPv6 spellings must match the same peer.
  */
 
 #if defined(__GNUC__)

@@ -102,8 +102,8 @@ PUBLIC void socketClose(void)
 
 #if ME_UNIX_LIKE || VXWORKS
 /*
-    The spare is a socket rather than /dev/null, which VxWorks does not have. It is never read or written: it
-    is closed to free a descriptor so a connection that arrived when none was free can be accepted and dropped.
+    Keep a spare socket for accept recovery; VxWorks has no /dev/null. Close it to accept and drop a
+    connection when descriptors are exhausted.
  */
 static Socket openSpare(void)
 {
@@ -332,10 +332,8 @@ static void socketAccept(WebsSocket *sp)
     if ((newSock = accept(sp->sock, addr, &len)) == SOCKET_ERROR) {
 #if ME_UNIX_LIKE || VXWORKS
         /*
-            A connection that cannot be accepted for want of a descriptor stays queued and keeps the listener
-            readable, so the loop would wake for it on every turn. Release the spare to accept and drop it, then
-            take the spare back. The errno for an exhausted descriptor table is not the same on every stack (EMFILE
-            or ENFILE on POSIX, an iosLib code on VxWorks), so every failure that is not transient takes this path.
+            A queued connection keeps an exhausted listener readable. Release the spare to accept and drop it,
+            then restore the spare. Handle all nontransient failures: exhaustion error codes vary by stack.
          */
         err = socketGetError(sp->sid);
         if (spareFd != (Socket) -1 && err != EAGAIN && err != EWOULDBLOCK && err != EINTR && err != ECONNABORTED) {
@@ -1450,24 +1448,25 @@ static int ipv6(cchar *ip)
  */
 PUBLIC int socketParseAddress(cchar *address, char **pip, int *pport, int *secure, int defaultPort)
 {
-    char *ip, *cp;
+    cchar *start;
+    char  *ip, *cp;
 
     ip = 0;
     if (defaultPort < 0) {
         defaultPort = 80;
     }
     *secure = strncmp(address, "https", 5) == 0;
-    if ((cp = strstr(address, "://")) != 0) {
-        address = &cp[3];
+    if ((start = strstr(address, "://")) != 0) {
+        address = &start[3];
     }
     if (ipv6(address)) {
         /*
             IPv6. If port is present, it will follow a closing bracket ']'
          */
-        if ((cp = strchr(address, ']')) != 0) {
-            cp++;
-            if ((*cp) && (*cp == ':')) {
-                *pport = (*++cp == '*') ? -1 : atoi(cp);
+        if ((start = strchr(address, ']')) != 0) {
+            start++;
+            if ((*start) && (*start == ':')) {
+                *pport = (*++start == '*') ? -1 : atoi(start);
 
                 /* Set ipAddr to ipv6 address without brackets */
                 ip = sclone(address + 1);

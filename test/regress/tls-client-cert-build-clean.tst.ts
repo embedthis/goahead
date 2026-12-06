@@ -1,9 +1,5 @@
 /*
-    tls-client-cert-build-clean.tst - The client certificate configurations compile without warnings
-
-    The release build and every CI feature leg fail on a compiler warning, so a configuration the deployment guide
-    recommends must compile clean under the shipped warning set. A revocation list (ME_GOAHEAD_SSL_REVOKE) is the
-    one TLS setting no CI leg builds.
+    Client-certificate configurations, including revocation lists, must compile under the shipped warning flags.
  */
 import { Cmd, Config } from '@embedthis/ejscript'
 import { teq, tskip } from '@embedthis/testme'

@@ -22,12 +22,4 @@ if (thas('ME_GOAHEAD_AUTH')) {
     await http.wait()
     ttrue(http.status == 401)
 
-    /*
-        A Windows-only block here used to assert that "/baSIC/BASic.hTMl" returned 200 because
-        "case won't matter" on a case-insensitive file system. It was doubly wrong and never ran,
-        because Config.OS could not equal "windows": the path dropped the "/auth" prefix so it
-        resolved to nothing at any casing, and serving a case-folded variant of a protected URL is
-        exactly the auth bypass the case-folding hardening now prevents. regress/uri-case-variant
-        covers the real contract - 401 or 404, and the content must not appear.
-     */
 }

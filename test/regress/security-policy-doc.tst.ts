@@ -1,8 +1,5 @@
 /*
-    security-policy-doc.tst - The tree carries a security policy that names the vulnerability reporting channel
-
-    SECURITY.md and CONTRIBUTING.md ship in the public repository and the source distribution, so they must not
-    point at internal documents that neither carries.
+    Shipped security and contribution policies must name the reporting channel without linking to private documents.
  */
 import { tcontains, ttrue } from '@embedthis/testme'
 import { existsSync, readFileSync } from 'node:fs'

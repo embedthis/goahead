@@ -1,10 +1,6 @@
 /*
-    cgi-env-blacklist-gaps.tst.c - With the CGI variable prefix cleared, a request variable cannot name a
-    process-level control variable the blacklist omits: HOME, TMPDIR, the OpenSSL loader and configuration
-    variables, the Java launcher option variables, the versioned Lua startup variables, PERL5SHELL and TCLLIBPATH.
-
-    These are only reachable when ME_GOAHEAD_CGI_VAR_PREFIX is built empty; the default CGI_ prefix neutralises
-    every request variable name. The empty-prefix build must hold its own.
+    With an empty CGI variable prefix, refuse process-control variables for paths, runtimes and loaders.
+    The default CGI_ prefix isolates request variables from these environment names.
  */
 #define ME_GOAHEAD_CGI_VAR_PREFIX ""
 #include "cgi-handler-fixture.h"

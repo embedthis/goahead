@@ -1,9 +1,5 @@
 /*
-    platform-qualified-guidance.tst - Protections the code applies on Unix-like systems only are stated with their
-    platform in the deployment guide and the man page
-
-    The secret-file mode warning is compiled under ME_UNIX_LIKE, and the log file's O_NOFOLLOW and 0640 mode
-    exist only where the platform provides them. The documents must not promise them unconditionally.
+    Document the platform limits of secret-file mode checks, log-file modes and O_NOFOLLOW protection.
  */
 import { ttrue } from '@embedthis/testme'
 import { existsSync, readFileSync } from 'node:fs'
