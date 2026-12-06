@@ -1,6 +1,6 @@
 # GoAhead v6.2.0 Release Notes
 
-**Release Date**: Not yet released.
+**Release Date**: 2026-12-07
 
 ## Overview
 
@@ -81,6 +81,7 @@ Upgrading is recommended for all deployments. Several defaults have changed: rev
 - **Keys and configuration:** MbedTLS refuses to start with a certificate and key that do not match. An encrypted private key is reported and refused instead of prompting on the console. Building with `ME_GOAHEAD_SECURE_ONLY` but no TLS, or with both TLS 1.2 and 1.3 disabled, fails. OpenSSL sets minimum and maximum protocol versions like MbedTLS. Basic, Digest and form authentication on a build without TLS log a warning per route, and a client-verification setup that names an authority or CRL without issuer verification logs a warning.
 - **Client certificates:** OpenSSL accepts valid client certificates that carry only a subject alternative name.
 - **Failure handling:** fatal writes close the connection. Writes on a connection whose handshake has not finished are refused and the connection is closed, so they can never block the server. Failure to read startup randomness prevents startup.
+- **Post-quantum key exchange:** with OpenSSL 3.5 or later, the hybrid X25519MLKEM768 group is preferred. OpenSSL now sets an explicit key exchange list, configurable with `ME_GOAHEAD_SSL_GROUPS`, that the system `openssl.cnf` cannot change and that omits the finite-field groups, as MbedTLS already did.
 - The server warns at startup when the TLS private key is readable or writable by other accounts, as it already did for password files.
 
 ### JST templates
@@ -153,6 +154,7 @@ Review these changes before upgrading. Rebuild embedding applications against th
 - **TLS minimums have increased.** Require OpenSSL 3.0 or later, or MbedTLS 3.6.7 or later. Remove obsolete TLS settings from build configurations.
 - **HTTPS requires certificates.** Supply `--cert` and `--key` for HTTPS endpoints or remove those endpoints. Private keys must be unencrypted, and with MbedTLS the certificate and key must match, or the server does not start.
 - **Contradictory settings fail the build.** `ME_GOAHEAD_SECURE_ONLY` without TLS, disabling both TLS 1.2 and TLS 1.3, and `ME_GOAHEAD_AUTO_LOGIN` without `ME_GOAHEAD_LOGGING` are compile errors.
+- **No finite-field key exchange.** OpenSSL no longer accepts the ffdhe groups. A TLS 1.3 client that offers only finite-field groups is refused; every mainstream client also offers X25519 or a NIST curve.
 - **Client trust is explicit.** Set `ME_GOAHEAD_SSL_AUTHORITY` when verifying client issuers; OpenSSL no longer uses system CAs. CRL checking needs a CRL for every CA in the chain. Required client certificates disable session resumption. TLS 1.2 cipher configuration is enforced. With MbedTLS and TLS 1.2 enabled, static RSA, SHA-1 CBC, CCM and DHE suites are no longer offered by default, and static RSA never.
 - **The temporary directory must exist.** The server refuses to start if it does not. On Windows `ME_GOAHEAD_TEMP_DIR` is now empty by default, meaning the system temporary directory from `GetTempPath` (`TMP`, then `TEMP`), and that directory is the one audited against the served directories.
 - **Privilege drops must succeed.** If using `--user`/`--group` or the corresponding build settings, ensure the account can read documents, auth files and certificates, and write logs and uploads.
