@@ -177,10 +177,12 @@ typedef struct RandBuf {
 
 
 /*
-    Used for OpenSSL versions < 1.0.2
+    Set groups explicitly to exclude costly finite-field handshakes regardless of system OpenSSL defaults.
  */
-#ifndef ME_GOAHEAD_SSL_CURVE
-    #define ME_GOAHEAD_SSL_CURVE "prime256v1"
+#if OPENSSL_VERSION_NUMBER >= 0x30500000L
+    #define OPENSSL_DEFAULT_GROUPS "?X25519MLKEM768:X25519:P-256:X448:P-384:P-521"
+#else
+    #define OPENSSL_DEFAULT_GROUPS "X25519:P-256:X448:P-384:P-521"
 #endif
 
 /*
@@ -232,6 +234,7 @@ PUBLIC int sslOpen()
     RandBuf    randBuf;
     X509_STORE *store;
     uchar      resume[16];
+    cchar      *groups;
     char       *ciphers;
     int        rc;
 
@@ -371,35 +374,12 @@ PUBLIC int sslOpen()
     }
     SSL_CTX_set_session_id_context(sslctx, resume, sizeof(resume));
 
-    /*
-        Elliptic Curve initialization
-     */
-#if SSL_OP_SINGLE_ECDH_USE
-    #ifdef SSL_CTX_set_ecdh_auto
-    SSL_CTX_set_ecdh_auto(sslctx, 1);
-    #else
-    {
-        EC_KEY *ecdh;
-        cchar  *name;
-        int    nid;
-
-        name = ME_GOAHEAD_SSL_CURVE;
-        if ((nid = OBJ_sn2nid(name)) == 0) {
-            error("Unknown curve name \"%s\"", name);
-            sslClose();
-            return -1;
-        }
-        if ((ecdh = EC_KEY_new_by_curve_name(nid)) == 0) {
-            error("Unable to create curve \"%s\"", name);
-            sslClose();
-            return -1;
-        }
-        SSL_CTX_set_options(sslctx, SSL_OP_SINGLE_ECDH_USE);
-        SSL_CTX_set_tmp_ecdh(sslctx, ecdh);
-        EC_KEY_free(ecdh);
+    groups = (ME_GOAHEAD_SSL_GROUPS && *ME_GOAHEAD_SSL_GROUPS) ? ME_GOAHEAD_SSL_GROUPS : OPENSSL_DEFAULT_GROUPS;
+    if (SSL_CTX_set1_groups_list(sslctx, groups) != 1) {
+        error("Unable to set the TLS key exchange groups \"%s\"", groups);
+        sslClose();
+        return -1;
     }
-    #endif
-#endif
 
     SSL_CTX_set_mode(sslctx, SSL_MODE_ENABLE_PARTIAL_WRITE | SSL_MODE_AUTO_RETRY | SSL_MODE_ACCEPT_MOVING_WRITE_BUFFER);
 #ifdef SSL_OP_MSIE_SSLV2_RSA_PADDING

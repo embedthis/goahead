@@ -2847,7 +2847,6 @@ PUBLIC bool cgiHandler(Webs *wp);
     @description Returns true iff `cgiPath` is non-NULL and ends with `.exe` (case-insensitive).
         Used by the Windows extension gate to refuse `.bat`/`.cmd` and other non-`.exe` extensions
         that would otherwise be transparently routed through `cmd.exe` by kernel32's CreateProcess.
-        Exposed for unit testing the gate logic on non-Windows hosts.
     @param cgiPath Server-resolved path to the CGI program.
     @return True if the path is `.exe`-suffixed; false on NULL, too-short input, or other suffix.
     @internal
@@ -2863,7 +2862,6 @@ PUBLIC bool isCgiExeOnWindows(cchar *cgiPath);
         escaped by doubling preceding backslash runs and prepending a backslash to the quote
         (the `2N+1` rule), and trailing backslash runs that abut the closing quote are doubled
         (the `2N` rule). At most `destMax` bytes are written; `2 * slen(arg) + 3` always suffices.
-        Exposed for unit testing the quoting algorithm on non-Windows hosts.
     @param dp Destination buffer. NULL returns 0 with no write.
     @param destMax Size of the destination buffer in bytes.
     @param arg The argv element to quote. May be NULL or empty.
@@ -2879,7 +2877,7 @@ PUBLIC ssize appendWinArg(char *dp, ssize destMax, cchar *arg);
         single space, and null-terminates `out`. NULL `argp` or NULL `out` returns 0 with no
         write. At most `outMax` bytes are written, the terminator included. The sum of
         `2 * slen(argp[i]) + 3` per element plus one separator per gap plus one terminator always
-        suffices. Exposed for unit testing the cmdLine builder on non-Windows hosts.
+        suffices.
     @param argp NULL-terminated argv array. The walk ends at the first NULL element.
     @param out Caller-allocated output buffer.
     @param outMax Size of the output buffer in bytes.
@@ -3713,15 +3711,7 @@ PUBLIC void websCheckSecretFile(cchar *path, cchar *holds);
 
 /**
     Redirect the client to a new URL.
-    @description Sends an HTTP 302 (Temporary Redirect) response to the client with a Location header
-        directing them to a new URL. This is commonly used for:
-        - Post-login redirects
-        - Temporary URL changes
-        - Load balancing between servers
-        - Routing after form submissions
-
-        The function automatically calls websDone() to complete the response, so no additional
-        content should be written after calling this function.
+    @description Sends HTTP 302 with a Location header and calls websDone(). Write no further response content.
     @param wp Webs request object representing the current HTTP request
     @param url Target URL to redirect the client to. Can be absolute (http://...) or relative (/path).
         A relative URL is qualified with the host set by websSetHostUrl, or else, for a request a trusted proxy
@@ -3962,12 +3952,9 @@ PUBLIC void websSetCookie(Webs *wp, cchar *name, cchar *value, cchar *path, ccha
 
 /**
     Run without timeouts, for use under a debugger
-    @description Disables every request, parse and session timeout: the per-request timer only restarts itself,
-        and websOpen does not start the session expiry event, so call this before websOpen. The server then keeps
-        an idle or stalled connection, and every session, until the peer closes or the process exits. It is set by
-        the --debugger option of the goahead program and must never be on in a deployed server, where any client
-        could then hold connections and sessions indefinitely. It enables no extra diagnostics: log verbosity is
-        set by the log level.
+    @description Disables request, parse and session timeouts. Call before websOpen to suppress session expiry.
+        The goahead --debugger option enables this mode. Never deploy with it enabled: clients can retain
+        connections and sessions indefinitely. It does not change log verbosity.
     @param on Set to 1 to disable timeouts, 0 to apply them to requests that start afterwards
     @see websGetDebug
         @internal
@@ -4158,9 +4145,8 @@ PUBLIC void websSetHostUrl(cchar *url);
         other peer are ignored. The proxy must overwrite, not append to, X-Forwarded-Proto, and preserve Host, or
         set websSetHostUrl. The default is ME_GOAHEAD_TRUSTED_PROXIES, which trusts none.
     @param addresses Comma or space separated literal IPv4 or IPv6 addresses, such as "127.0.0.1, ::1" or "[::1]".
-        An IPv6 address matches a peer in any spelling, and an IPv4-mapped address names its IPv4 peer. A host name
-        or CIDR range is not an address: it is reported with error() and ignored, so a misspelt list fails loudly
-        rather than silently trusting no proxy. Null or empty trusts none.
+        Equivalent IPv6 spellings match, and IPv4-mapped addresses name their IPv4 peers. Host names and CIDR
+        ranges are reported with error() and ignored. Null or empty trusts none.
     @see websSetHostUrl
         @stability Evolving
  */
@@ -4857,6 +4843,14 @@ PUBLIC int websJstWrite(int jid, Webs *wp, int argc, char **argv);
      */
     #define ME_GOAHEAD_SSL_CIPHERS       ""
 #endif
+#ifndef ME_GOAHEAD_SSL_GROUPS
+/*
+        Colon separated TLS key exchange groups in OpenSSL names, most preferred first. OpenSSL only. Empty
+        for the default: X25519MLKEM768 (hybrid post-quantum, OpenSSL 3.5 or later), X25519, P-256, X448, P-384
+        and P-521. A list OpenSSL cannot use fails sslOpen.
+     */
+    #define ME_GOAHEAD_SSL_GROUPS        ""
+#endif
 #ifndef ME_GOAHEAD_SSL_KEY
 /*
         PEM file of the server's private key. The key must be unencrypted: protect it with file permissions.
@@ -4911,8 +4905,9 @@ PUBLIC int websJstWrite(int jid, Webs *wp, int argc, char **argv);
     #define ME_GOAHEAD_SSL_VERIFY_ISSUER 0
 #endif
 /*
-    Both backends refuse TLS 1.1 and earlier and disable renegotiation. MbedTLS limits key exchange to X25519,
-    P-256 and P-384 to avoid expensive server exponentiation on client-chosen finite-field groups.
+    Both backends refuse TLS 1.1 and earlier, disable renegotiation and omit finite-field key exchange groups to
+    avoid expensive server exponentiation on client-chosen groups. MbedTLS limits key exchange to X25519, P-256
+    and P-384. OpenSSL uses ME_GOAHEAD_SSL_GROUPS.
  */
 #ifndef ME_GOAHEAD_SSL_NO_V1_2
     #define ME_GOAHEAD_SSL_NO_V1_2       1
@@ -5180,10 +5175,9 @@ PUBLIC int websCheckTempDirs(void);
 
 /**
     Record a file the server reads or writes for itself
-    @description The route and credential files #websLoad reads, the TLS private key sslOpen loads, the log file
-        logOpen writes and the access log websOpen writes are recorded automatically. An application that reads a private file of its own from a path
-        an operator configures may record it too, so #websCheckConfigFiles refuses to start when it lies inside a
-        served directory. A path already recorded is not recorded again.
+    @description Route and credential files, the TLS private key, the error log and the access log are recorded
+        automatically. Applications may register other private files for #websCheckConfigFiles to reject
+        inside served directories. Duplicate paths are ignored.
     @param path File name as configured, absolute or relative to the working directory.
     @stability Evolving
  */
@@ -5192,9 +5186,7 @@ PUBLIC void websAddConfigFile(cchar *path);
 /**
     Audit the server's own files against the served directories
     @description Verify that no file recorded by #websAddConfigFile lies inside the documents directory or a route's
-        dir=. Such a file is fetchable over HTTP: the credential file holds user names and password hashes, the route
-        file the access control table, the TLS key file the server's private key and the log and access log every
-        client's requests. Emits an error naming each such file.
+        dir=, where clients could fetch it. Emits an error naming each exposed file.
         This routine is called automatically by the first websListen(), after every configuration file is loaded,
         and websListen() refuses to start the server if it reports a problem.
     @return The number of problems found. Zero means none of the server's own files is inside a served directory.

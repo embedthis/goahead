@@ -1752,7 +1752,7 @@ Mime type.
   </div>
   <div class="apiDetail">
 <p>Emit one CRT-correctly-quoted argv element into the destination buffer.</p>
-    <dl><dt><b>Description</b>:</dt><dd>Implements the Microsoft-documented <computeroutput>CommandLineToArgvW</computeroutput> quoting rules. NULL or empty <computeroutput>arg</computeroutput> emits <computeroutput>&quot;&quot;</computeroutput> (two double-quote bytes) so the CRT recovers a zero-length argv element rather than nothing. Strings containing no ASCII whitespace or double-quote pass through verbatim. Otherwise the string is wrapped in double-quotes, embedded quotes are escaped by doubling preceding backslash runs and prepending a backslash to the quote (the <computeroutput>2N+1</computeroutput> rule), and trailing backslash runs that abut the closing quote are doubled (the <computeroutput>2N</computeroutput> rule). At most <computeroutput>destMax</computeroutput> bytes are written; <computeroutput>2 * slen(arg) + 3</computeroutput> always suffices. Exposed for unit testing the quoting algorithm on non-Windows hosts.</dd></dl>
+    <dl><dt><b>Description</b>:</dt><dd>Implements the Microsoft-documented <computeroutput>CommandLineToArgvW</computeroutput> quoting rules. NULL or empty <computeroutput>arg</computeroutput> emits <computeroutput>&quot;&quot;</computeroutput> (two double-quote bytes) so the CRT recovers a zero-length argv element rather than nothing. Strings containing no ASCII whitespace or double-quote pass through verbatim. Otherwise the string is wrapped in double-quotes, embedded quotes are escaped by doubling preceding backslash runs and prepending a backslash to the quote (the <computeroutput>2N+1</computeroutput> rule), and trailing backslash runs that abut the closing quote are doubled (the <computeroutput>2N</computeroutput> rule). At most <computeroutput>destMax</computeroutput> bytes are written; <computeroutput>2 * slen(arg) + 3</computeroutput> always suffices.</dd></dl>
     <dl><dt>Parameters:</dt><dd>
     <table class="parameters" title="Parameters">
     <tr><td class="param">dp</td><td>Destination buffer. NULL returns 0 with no write.</td></tr>
@@ -2141,7 +2141,7 @@ The end pointer is not changed
   </div>
   <div class="apiDetail">
 <p>Build a Windows <computeroutput>lpCommandLine</computeroutput> string from a NULL-terminated argv array.</p>
-    <dl><dt><b>Description</b>:</dt><dd>Walks <computeroutput>argp</computeroutput>, calls <computeroutput>appendWinArg</computeroutput> per element, separates elements with a single space, and null-terminates <computeroutput>out</computeroutput>. NULL <computeroutput>argp</computeroutput> or NULL <computeroutput>out</computeroutput> returns 0 with no write. At most <computeroutput>outMax</computeroutput> bytes are written, the terminator included. The sum of <computeroutput>2 * slen(argp[i]) + 3</computeroutput> per element plus one separator per gap plus one terminator always suffices. Exposed for unit testing the cmdLine builder on non-Windows hosts.</dd></dl>
+    <dl><dt><b>Description</b>:</dt><dd>Walks <computeroutput>argp</computeroutput>, calls <computeroutput>appendWinArg</computeroutput> per element, separates elements with a single space, and null-terminates <computeroutput>out</computeroutput>. NULL <computeroutput>argp</computeroutput> or NULL <computeroutput>out</computeroutput> returns 0 with no write. At most <computeroutput>outMax</computeroutput> bytes are written, the terminator included. The sum of <computeroutput>2 * slen(argp[i]) + 3</computeroutput> per element plus one separator per gap plus one terminator always suffices.</dd></dl>
     <dl><dt>Parameters:</dt><dd>
     <table class="parameters" title="Parameters">
     <tr><td class="param">argp</td><td>NULL-terminated argv array. The walk ends at the first NULL element.</td></tr>
@@ -2356,7 +2356,7 @@ The end pointer is not changed
   </div>
   <div class="apiDetail">
 <p>Test whether a CGI path is admissible as a Windows CGI target.</p>
-    <dl><dt><b>Description</b>:</dt><dd>Returns true iff <computeroutput>cgiPath</computeroutput> is non-NULL and ends with <computeroutput>.exe</computeroutput> (case-insensitive). Used by the Windows extension gate to refuse <computeroutput>.bat</computeroutput>/<computeroutput>.cmd</computeroutput> and other non-<computeroutput>.exe</computeroutput> extensions that would otherwise be transparently routed through <computeroutput>cmd.exe</computeroutput> by kernel32&apos;s CreateProcess. Exposed for unit testing the gate logic on non-Windows hosts.</dd></dl>
+    <dl><dt><b>Description</b>:</dt><dd>Returns true iff <computeroutput>cgiPath</computeroutput> is non-NULL and ends with <computeroutput>.exe</computeroutput> (case-insensitive). Used by the Windows extension gate to refuse <computeroutput>.bat</computeroutput>/<computeroutput>.cmd</computeroutput> and other non-<computeroutput>.exe</computeroutput> extensions that would otherwise be transparently routed through <computeroutput>cmd.exe</computeroutput> by kernel32&apos;s CreateProcess.</dd></dl>
     <dl><dt>Parameters:</dt><dd>
     <table class="parameters" title="Parameters">
     <tr><td class="param">cgiPath</td><td>Server-resolved path to the CGI program.</td></tr>
@@ -3819,7 +3819,7 @@ If supplied an IPv6 address, the backets are stripped in the returned IP address
   </div>
   <div class="apiDetail">
 <p>Record a file the server reads or writes for itself.</p>
-    <dl><dt><b>Description</b>:</dt><dd>The route and credential files websLoad reads, the TLS private key sslOpen loads, the log file logOpen writes and the access log websOpen writes are recorded automatically. An application that reads a private file of its own from a path an operator configures may record it too, so websCheckConfigFiles refuses to start when it lies inside a served directory. A path already recorded is not recorded again.</dd></dl>
+    <dl><dt><b>Description</b>:</dt><dd>Route and credential files, the TLS private key, the error log and the access log are recorded automatically. Applications may register other private files for websCheckConfigFiles to reject inside served directories. Duplicate paths are ignored.</dd></dl>
     <dl><dt>Parameters:</dt><dd>
     <table class="parameters" title="Parameters">
     <tr><td class="param">path</td><td>File name as configured, absolute or relative to the working directory.</td></tr>
@@ -4099,7 +4099,7 @@ If supplied an IPv6 address, the backets are stripped in the returned IP address
   </div>
   <div class="apiDetail">
 <p>Audit the server&apos;s own files against the served directories.</p>
-    <dl><dt><b>Description</b>:</dt><dd>Verify that no file recorded by websAddConfigFile lies inside the documents directory or a route&apos;s dir=. Such a file is fetchable over HTTP: the credential file holds user names and password hashes, the route file the access control table, the TLS key file the server&apos;s private key and the log and access log every client&apos;s requests. Emits an error naming each such file. This routine is called automatically by the first websListen(), after every configuration file is loaded, and websListen() refuses to start the server if it reports a problem.</dd></dl>
+    <dl><dt><b>Description</b>:</dt><dd>Verify that no file recorded by websAddConfigFile lies inside the documents directory or a route&apos;s dir=, where clients could fetch it. Emits an error naming each exposed file. This routine is called automatically by the first websListen(), after every configuration file is loaded, and websListen() refuses to start the server if it reports a problem.</dd></dl>
     <dl><dt>Returns:</dt><dd>The number of problems found. Zero means none of the server&apos;s own files is inside a served directory.</dd></dl>
     <dl><dt><b>API</b> Stability:</dt><dd>Evolving.</dd></dl>
   </div>
@@ -6271,8 +6271,7 @@ Anything else is rejected. Use this rather than websParseDateTime for a date rec
   </div>
   <div class="apiDetail">
 <p>Redirect the client to a new URL.</p>
-    <dl><dt><b>Description</b>:</dt><dd>Sends an HTTP 302 (Temporary Redirect) response to the client with a Location header directing them to a new URL. This is commonly used for:<ul><li>Post-login redirects</li><li>Temporary URL changes</li><li>Load balancing between servers</li><li>Routing after form submissions</li></ul></dd></dl>
-The function automatically calls websDone() to complete the response, so no additional content should be written after calling this function
+    <dl><dt><b>Description</b>:</dt><dd>Sends HTTP 302 with a Location header and calls websDone(). Write no further response content.</dd></dl>
     <dl><dt>Parameters:</dt><dd>
     <table class="parameters" title="Parameters">
     <tr><td class="param">wp</td><td><a class="ref" href="#struct_webs">Webs</a> request object representing the current HTTP request.</td></tr>
@@ -6740,7 +6739,7 @@ This mechanism allows for non-blocking, event-driven data transmission that does
   </div>
   <div class="apiDetail">
 <p>Run without timeouts, for use under a debugger.</p>
-    <dl><dt><b>Description</b>:</dt><dd>Disables every request, parse and session timeout: the per-request timer only restarts itself, and websOpen does not start the session expiry event, so call this before websOpen. The server then keeps an idle or stalled connection, and every session, until the peer closes or the process exits. It is set by the <ndash/>debugger option of the goahead program and must never be on in a deployed server, where any client could then hold connections and sessions indefinitely. It enables no extra diagnostics: log verbosity is set by the log level.</dd></dl>
+    <dl><dt><b>Description</b>:</dt><dd>Disables request, parse and session timeouts. Call before websOpen to suppress session expiry. The goahead <ndash/>debugger option enables this mode. Never deploy with it enabled: clients can retain connections and sessions indefinitely. It does not change log verbosity.</dd></dl>
     <dl><dt>Parameters:</dt><dd>
     <table class="parameters" title="Parameters">
     <tr><td class="param">on</td><td>Set to 1 to disable timeouts, 0 to apply them to requests that start afterwards.</td></tr>
@@ -7145,7 +7144,7 @@ If not explicitly set, GoAhead will automatically set an appropriate status code
     <dl><dt><b>Description</b>:</dt><dd>A request from one of these peer addresses takes its scheme from the right-most value of its X-Forwarded-Proto header: &quot;https&quot; means the client reached the proxy over HTTPS, &quot;http&quot; that it did not. That scheme decides the session cookie&apos;s secure attribute, Strict-Transport-Security, the scheme of redirects, protocol= route matching, REQUEST_TRANSPORT, ME_GOAHEAD_SECURE_ONLY and the cross-site origin check, through the WEBS_HTTPS request flag. A trusted proxy is also exempt from ME_GOAHEAD_LIMIT_CONNECTIONS_PER_IP, which cannot see the clients behind it. Forwarded headers from any other peer are ignored. The proxy must overwrite, not append to, X-Forwarded-Proto, and preserve Host, or set websSetHostUrl. The default is ME_GOAHEAD_TRUSTED_PROXIES, which trusts none.</dd></dl>
     <dl><dt>Parameters:</dt><dd>
     <table class="parameters" title="Parameters">
-    <tr><td class="param">addresses</td><td>Comma or space separated literal IPv4 or IPv6 addresses, such as &quot;127.0.0.1, ::1&quot; or &quot;[::1]&quot;. An IPv6 address matches a peer in any spelling, and an IPv4-mapped address names its IPv4 peer. A host name or CIDR range is not an address: it is reported with error() and ignored, so a misspelt list fails loudly rather than silently trusting no proxy. Null or empty trusts none.</td></tr>
+    <tr><td class="param">addresses</td><td>Comma or space separated literal IPv4 or IPv6 addresses, such as &quot;127.0.0.1, ::1&quot; or &quot;[::1]&quot;. Equivalent IPv6 spellings match, and IPv4-mapped addresses name their IPv4 peers. Host names and CIDR ranges are reported with error() and ignored. Null or empty trusts none.</td></tr>
     </table></dd></dl>
     <dl><dt><b>API</b> Stability:</dt><dd>Evolving.</dd></dl>
   </div>

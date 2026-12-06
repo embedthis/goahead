@@ -700,8 +700,8 @@ static void setUsername(Webs *wp, cchar *username)
 
 #if ME_GOAHEAD_LOGGING
 /*
-    Escape the quotes and backslashes of a quoted log field as hex. Control bytes are left for the log, which escapes
-    them, and the backslashes of every escape here, once. Caller frees.
+    Hex-escape quotes and backslashes in a quoted log field. The log then escapes controls and these
+    backslashes once. Caller frees.
  */
 static char *escapeQuoted(cchar *str)
 {
@@ -726,9 +726,7 @@ static char *escapeQuoted(cchar *str)
 
 
 /*
-    Log one authentication outcome. The user name is request data: it is truncated here, its quotes and backslashes
-    are escaped so it cannot close the quoted field and supply the fields that follow, and the log escapes control
-    bytes.
+    Truncate and escape user names to prevent forged audit fields; the log handles control bytes.
  */
 static void logAuth(Webs *wp, int level, cchar *scheme, cchar *outcome, cchar *reason)
 {
@@ -2306,8 +2304,7 @@ static char *createDigestNonce(Webs *wp)
 
 
 /*
-    Saturate on overflow, as hextoi does, so an over-long counter cannot wrap. The saturated value re-encodes
-    differently from the client's field and the nonce is refused as a mismatch.
+    Saturate overlong counters to prevent wraparound. Re-encoding then fails the nonce equality check.
  */
 static uint64 parseHex64(cchar *str)
 {
@@ -7891,8 +7888,7 @@ static void writeJstHeaders(Webs *wp)
 
 
 /*
-    Remove staged uploads and an uncommitted PUT body before the response can reach the peer, including synchronous
-    error flushes. A committed PUT has already cleared putname, so this is a no-op after success.
+    Remove staged uploads and uncommitted PUT bodies before any response flush. Successful PUTs clear putname.
  */
 static void releaseStaged(Webs *wp)
 {
@@ -8737,10 +8733,8 @@ static ssize schemeLength(cchar *url)
 
 
 /*
-    An authority is one host and an optional port (RFC 3986 3.2.2, 3.2.3): an IP-literal of hex digits, ":" and "."
-    closed by "]", or a registered name of letters, digits, "-", "." and "_", then an optional ":" and decimal
-    digits. The same grammar admits the Host header and the absolute-form authority, and websUrlParse ends an
-    IP-literal at its "]" only before any "/", so the authority this accepts is the one the path is read after.
+    Validate Host and absolute-form authorities with the same grammar (RFC 3986 3.2.2, 3.2.3).
+    Close IP-literal brackets before the path so validation and websUrlParse agree on its start.
  */
 static bool validHost(cchar *host)
 {
@@ -8810,9 +8804,8 @@ PUBLIC bool websSameOrigin(Webs *wp)
 
 
 /*
-    Reduce a proxy address to the spelling socketAddress reports for a peer, so a listed proxy matches however it was
-    written, and refuse anything that is not a literal address: a host name or CIDR range would otherwise trust
-    nothing in silence. An IPv4-mapped IPv6 address names its IPv4 peer, which is how websIsTrustedProxy compares it.
+    Normalize literal proxy addresses to peer spelling, mapping IPv4-mapped IPv6 to IPv4.
+    Reject host names and CIDR ranges instead of silently trusting no proxy.
  */
 static bool canonicalProxyAddress(cchar *address, char *canonical, ssize size)
 {
@@ -10038,9 +10031,8 @@ PUBLIC void websRedirect(Webs *wp, cchar *uri)
         host = sclone(websHostUrl);
     } else if ((wp->flags & WEBS_PROXIED) && wp->host && websGetVar(wp, "HTTP_HOST", 0)) {
         /*
-            The accepting interface is only the proxy's view of this server. Name the Host the client sent, which a
-            trusted proxy preserves and validHost admitted. HTTP_HOST is set only from a Host header or an
-            absolute-form target, never from the "localhost" default of a request without one.
+            For trusted proxies, use the validated client Host. HTTP_HOST excludes the fallback host of
+            requests without a Host header or absolute-form authority.
          */
         host = sclone(wp->host);
     } else if (strchr(wp->ifaddr, ':')) {
@@ -11103,8 +11095,8 @@ PUBLIC void websDecodeUrl(char *decoded, char *input, ssize len)
 
 #if ME_GOAHEAD_ACCESS_LOG && !ME_ROM
 /*
-    Escape log controls, quotes and backslashes as hex to prevent forged entries. The user field is not quoted, so
-    its spaces are escaped too. Caller frees.
+    Hex-escape controls, quotes, backslashes and user-field spaces to prevent forged access-log fields.
+    Caller frees.
  */
 static char *logField(cchar *field, cchar *escape)
 {
@@ -12150,8 +12142,7 @@ PUBLIC char *websOriginForm(cchar *url)
     }
     if ((schemeLen = schemeLength(url)) > 0) {
         /*
-            The authority ends at the first "/", "?" or "#". An empty path is "/" (RFC 3986 6.2.3), so a query that
-            follows the authority directly stays with that "/" rather than being searched for a "/" of its own.
+            An empty absolute-form path is "/" (RFC 3986 6.2.3); preserve a following query without searching it for a path.
          */
         cp = &url[schemeLen] + strcspn(&url[schemeLen], "/?#");
         return *cp == '/' ? sclone(cp) : sfmt("/%s", cp);
@@ -12879,13 +12870,8 @@ PUBLIC void websDestroySession(Webs *wp)
 
 
 /*
-    SECURITY: Rotate the session id at a privilege transition. Destroys the session bound to this
-    request server-side and issues a new session with a freshly minted, server-generated id and a
-    Set-Cookie. Session data is deliberately not carried across: everything held in the old session
-    was written while the request was unauthenticated, possibly by whoever planted the id. Callers
-    must use this, not websGetSession(wp, 1), when authenticating a user: websGetSession adopts a
-    live client-presented id, which writes the authenticated identity into a session of the client's
-    choosing.
+    Use this at login to prevent session fixation. It destroys the pre-login session and issues a fresh ID
+    without carrying over its data.
  */
 PUBLIC WebsSession *websRotateSession(Webs *wp)
 {
@@ -17284,10 +17270,12 @@ typedef struct RandBuf {
 
 
 /*
-    Used for OpenSSL versions < 1.0.2
+    Set groups explicitly to exclude costly finite-field handshakes regardless of system OpenSSL defaults.
  */
-#ifndef ME_GOAHEAD_SSL_CURVE
-    #define ME_GOAHEAD_SSL_CURVE "prime256v1"
+#if OPENSSL_VERSION_NUMBER >= 0x30500000L
+    #define OPENSSL_DEFAULT_GROUPS "?X25519MLKEM768:X25519:P-256:X448:P-384:P-521"
+#else
+    #define OPENSSL_DEFAULT_GROUPS "X25519:P-256:X448:P-384:P-521"
 #endif
 
 /*
@@ -17339,6 +17327,7 @@ PUBLIC int sslOpen()
     RandBuf    randBuf;
     X509_STORE *store;
     uchar      resume[16];
+    cchar      *groups;
     char       *ciphers;
     int        rc;
 
@@ -17478,35 +17467,12 @@ PUBLIC int sslOpen()
     }
     SSL_CTX_set_session_id_context(sslctx, resume, sizeof(resume));
 
-    /*
-        Elliptic Curve initialization
-     */
-#if SSL_OP_SINGLE_ECDH_USE
-    #ifdef SSL_CTX_set_ecdh_auto
-    SSL_CTX_set_ecdh_auto(sslctx, 1);
-    #else
-    {
-        EC_KEY *ecdh;
-        cchar  *name;
-        int    nid;
-
-        name = ME_GOAHEAD_SSL_CURVE;
-        if ((nid = OBJ_sn2nid(name)) == 0) {
-            error("Unknown curve name \"%s\"", name);
-            sslClose();
-            return -1;
-        }
-        if ((ecdh = EC_KEY_new_by_curve_name(nid)) == 0) {
-            error("Unable to create curve \"%s\"", name);
-            sslClose();
-            return -1;
-        }
-        SSL_CTX_set_options(sslctx, SSL_OP_SINGLE_ECDH_USE);
-        SSL_CTX_set_tmp_ecdh(sslctx, ecdh);
-        EC_KEY_free(ecdh);
+    groups = (ME_GOAHEAD_SSL_GROUPS && *ME_GOAHEAD_SSL_GROUPS) ? ME_GOAHEAD_SSL_GROUPS : OPENSSL_DEFAULT_GROUPS;
+    if (SSL_CTX_set1_groups_list(sslctx, groups) != 1) {
+        error("Unable to set the TLS key exchange groups \"%s\"", groups);
+        sslClose();
+        return -1;
     }
-    #endif
-#endif
 
     SSL_CTX_set_mode(sslctx, SSL_MODE_ENABLE_PARTIAL_WRITE | SSL_MODE_AUTO_RETRY | SSL_MODE_ACCEPT_MOVING_WRITE_BUFFER);
 #ifdef SSL_OP_MSIE_SSLV2_RSA_PADDING
@@ -19979,9 +19945,7 @@ static void warnWritableRoutes(void)
 
 
 /*
-    Does an earlier route send every plain HTTP request for this route's prefix to HTTPS? That is the shipped
-    pattern for serving authentication over TLS only: a protocol=http redirect route, with no other selector,
-    whose default target is https.
+    Find an earlier protocol=http route that redirects this entire prefix to HTTPS without other selectors.
  */
 static int redirectedToHttps(WebsRoute *route, int index)
 {
@@ -20003,10 +19967,8 @@ static int redirectedToHttps(WebsRoute *route, int index)
 
 
 /*
-    Warn once, at the first plain HTTP listener, about each authenticated route that listener can carry: its
-    credentials and session cookies then cross the network unencrypted, whatever TLS the build has. A route
-    restricted to protocol=https, a route behind an earlier http-to-https redirect, a build with
-    ME_GOAHEAD_SECURE_ONLY and a server behind a trusted TLS-terminating proxy are not reported.
+    Warn once for authenticated routes reachable through plain HTTP. Exclude HTTPS-only routes,
+    prior HTTP-to-HTTPS redirects, secure-only builds and trusted TLS-terminating proxies.
  */
 PUBLIC void websCheckCleartextAuth(cchar *endpoint, bool proxied)
 {
@@ -20329,11 +20291,8 @@ PUBLIC int websCheckConfigFiles(void)
 
 
 /*
-    Audit the directories used to stage request data - CGI stdin and stdout, upload and PUT staging -
-    against the served directories. A temporary file inside a served directory is fetchable over HTTP,
-    so one client's in-flight request body or CGI response is readable by another. Returns the number of
-    problems found; websOpen refuses to start the server when this is non-zero, because the exposure is
-    unauthenticated and there is no request-time check that could contain it.
+    Check whether temporary request files could be served over HTTP. Return the number of unsafe directories
+    so startup can refuse the configuration.
  */
 PUBLIC int websCheckTempDirs(void)
 {
@@ -23894,8 +23853,8 @@ PUBLIC void socketClose(void)
 
 #if ME_UNIX_LIKE || VXWORKS
 /*
-    The spare is a socket rather than /dev/null, which VxWorks does not have. It is never read or written: it
-    is closed to free a descriptor so a connection that arrived when none was free can be accepted and dropped.
+    Keep a spare socket for accept recovery; VxWorks has no /dev/null. Close it to accept and drop a
+    connection when descriptors are exhausted.
  */
 static Socket openSpare(void)
 {
@@ -24124,10 +24083,8 @@ static void socketAccept(WebsSocket *sp)
     if ((newSock = accept(sp->sock, addr, &len)) == SOCKET_ERROR) {
 #if ME_UNIX_LIKE || VXWORKS
         /*
-            A connection that cannot be accepted for want of a descriptor stays queued and keeps the listener
-            readable, so the loop would wake for it on every turn. Release the spare to accept and drop it, then
-            take the spare back. The errno for an exhausted descriptor table is not the same on every stack (EMFILE
-            or ENFILE on POSIX, an iosLib code on VxWorks), so every failure that is not transient takes this path.
+            A queued connection keeps an exhausted listener readable. Release the spare to accept and drop it,
+            then restore the spare. Handle all nontransient failures: exhaustion error codes vary by stack.
          */
         err = socketGetError(sp->sid);
         if (spareFd != (Socket) -1 && err != EAGAIN && err != EWOULDBLOCK && err != EINTR && err != ECONNABORTED) {
@@ -25242,24 +25199,25 @@ static int ipv6(cchar *ip)
  */
 PUBLIC int socketParseAddress(cchar *address, char **pip, int *pport, int *secure, int defaultPort)
 {
-    char *ip, *cp;
+    cchar *start;
+    char  *ip, *cp;
 
     ip = 0;
     if (defaultPort < 0) {
         defaultPort = 80;
     }
     *secure = strncmp(address, "https", 5) == 0;
-    if ((cp = strstr(address, "://")) != 0) {
-        address = &cp[3];
+    if ((start = strstr(address, "://")) != 0) {
+        address = &start[3];
     }
     if (ipv6(address)) {
         /*
             IPv6. If port is present, it will follow a closing bracket ']'
          */
-        if ((cp = strchr(address, ']')) != 0) {
-            cp++;
-            if ((*cp) && (*cp == ':')) {
-                *pport = (*++cp == '*') ? -1 : atoi(cp);
+        if ((start = strchr(address, ']')) != 0) {
+            start++;
+            if ((*start) && (*start == ':')) {
+                *pport = (*++start == '*') ? -1 : atoi(start);
 
                 /* Set ipAddr to ipv6 address without brackets */
                 ip = sclone(address + 1);
